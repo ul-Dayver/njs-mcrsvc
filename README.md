@@ -13,6 +13,10 @@ graph LR
     Kafka["Kafka\n:9092"]
   end
 
+  subgraph Frontend["Frontend"]
+    Nuxt["Nuxt\n:8089"]
+  end
+
   subgraph Services["Services"]
     AuthSvc["auth-service\nHTTP :9001 | Kafka :9092"]
     AlertSvc["alert-service\nHTTP :9002 | Kafka :9092"]
@@ -26,6 +30,7 @@ graph LR
   end
 
   Client --> Kong
+  Kong -->|"HTTP"| Nuxt
   Kong -->|"HTTP"| AuthSvc
   Kong -->|"HTTP"| AlertSvc
   Kong -->|"HTTP"| GoalSvc
