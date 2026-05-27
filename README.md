@@ -4,55 +4,50 @@
 graph LR
   Client(["Client"])
 
-  subgraph Gateway["API Gateway"]
-    Kong["Kong\n:8000"]
-  end
+  Gateway["API Gateway"]
 
-  subgraph Infra["Infrastructure"]
-    PG[("PostgreSQL\n:5432")]
-    Kafka["Kafka\n:9092"]
-  end
+  Kafka["Kafka"]
 
   subgraph Frontend["Frontend"]
-    Nuxt["Nuxt\n:8089"]
+    Nuxt
   end
 
-  subgraph Services["Services"]
-    AuthSvc["auth-service\nHTTP :9001 | Kafka :9092"]
-    AlertSvc["alert-service\nHTTP :9002 | Kafka :9092"]
-    GoalSvc["goal-service\nHTTP :9002 | Kafka :9092"]
+  subgraph Auth["Auth"]
+    auth-service["auth-service\nNodeJS\nHTTP | gRPC | Kafka"]
+    auth-pg[("PostgreSQL")]
   end
 
-  subgraph Workers["Async Workers"]
-    AuthWorker["auth-worker\nKafka :9092"]
-    AlertWorker["alert-worker\nKafka :9092"]
-    GoalWorker["goal-worker\nKafka :9092"]
+  subgraph Notifications["Notifications"]
+    notification-service["notification-service\nNodeJS\nHTTP | gRPC | Kafka"]
+    notification-pg[("PostgreSQL")]
   end
 
-  Client --> Kong
-  Kong -->|"HTTP"| Nuxt
-  Kong -->|"HTTP"| AuthSvc
-  Kong -->|"HTTP"| AlertSvc
-  Kong -->|"HTTP"| GoalSvc
-
-  AlertSvc -->|"kafka service-requests"| Kafka
-  Kafka -->|"kafka service-requests"| AuthSvc
-  AuthSvc -->|"kafka service-replies"| Kafka
-  Kafka -->|"kafka service-replies"| AlertSvc
-  GoalSvc --> Kafka
-  Kafka --> GoalSvc
+  subgraph Donation["Donation"]
+    donation-service["donation-service\nNodeJS\nHTTP | gRPC | Kafka"]
+    donation-pg[("PostgreSQL")]
+  end
   
-  AuthWorker --> Kafka
-  Kafka --> AuthWorker
-  AlertWorker --> Kafka
-  Kafka --> AlertWorker
-  GoalWorker --> Kafka
-  Kafka --> GoalWorker
+  Client --> Gateway
+  Gateway -->|"HTTP"| Nuxt
+  Gateway -->|"HTTP"| auth-service
+  Gateway -->|"HTTP"| donation-service
+  Gateway -->|"HTTP"| notification-service
+  Gateway -->|"WS"| notification-service
   
+  donation-service --> donation-pg
+  notification-service --> notification-pg
+  auth-service --> auth-pg
+  
+  donation-service -->|"gRPC ValidateToken"| auth-service
+  notification-service -->|"gRPC ValidateToken"| auth-service
 
-  AuthSvc --> PG
-  AuthWorker --> PG
-  AlertSvc --> PG
-  AlertWorker --> PG
+  auth-service --> Kafka
+  Kafka --> auth-service
 
+  notification-service --> Kafka
+  Kafka --> notification-service
+
+  donation-service --> Kafka
+  Kafka --> donation-service
+  
 ```
