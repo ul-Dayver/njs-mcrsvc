@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+    id                String         @id @default(uuid()) @map("id")
+    email             String         @unique @map("email")
+    password          String?        @map("password")
+    nickname          String         @map("nickname")
+    avatar            String?        @map("avatar")
+    isVerified        Boolean        @default(false) @map("is_verified")
+    role              Role
+    createdAt         DateTime       @default(now()) @map("created_at")
+    updatedAt         DateTime       @updatedAt @map("updated_at")
+    deletedAt         DateTime?      @map("deleted_at")
+    refreshTokens     RefreshToken[]
+    receivedDonations Donation[]     @relation("StreamerDonations")
+    sentDonations     Donation[]     @relation("DonorDonations")
+
+    @@map("users")
+}
+
+model RefreshToken {
+    id        String   @id @default(uuid()) @map("id")
+    tokenHash String   @unique @map("token_hash")
+    userId    String   @map("user_id")
+    user      User     @relation(fields: [userId], references: [id])
+    expiresAt DateTime @map("expires_at")
+    createdAt DateTime @default(now()) @map("created_at")
+
+    @@map("refresh_tokens")
+}
+
+model Donation {
+    id         String         @id @default(uuid()) @map("id")
+    amount     Int            @map("amount")
+    currency   String         @default("RUB") @map("currency")
+    message    String?        @map("message")
+    donorName  String         @map("donor_name")
+    status     DonationStatus @default(PENDING) @map("status")
+    streamerId String         @map("streamer_id")
+    streamer   User           @relation("StreamerDonations", fields: [streamerId], references: [id])
+    donorId    String?        @map("donor_id")
+    donor      User?          @relation("DonorDonations", fields: [donorId], references: [id])
+    createdAt  DateTime       @default(now()) @map("created_at")
+    updatedAt  DateTime       @updatedAt @map("updated_at")
+
+    @@map("donations")
+}
+
+enum Role {
+    ADMIN @map("ADMIN")
+    USER  @map("USER")
+}
+
+enum DonationStatus {
+    PENDING   @map("PENDING")
+    COMPLETED @map("COMPLETED")
+    REJECTED  @map("REJECTED")
+}
